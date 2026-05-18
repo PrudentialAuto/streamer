@@ -1,0 +1,137 @@
+name: Build & Release
+
+on:
+  push:
+    branches:
+      - "claude/desktop-streaming-app-CZf2U"
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+
+  # ── Windows portable .exe ─────────────────────────────────────────────────
+  build-windows:
+    name: Build Windows (portable .exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build Windows portable
+        run: npm run build:win
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-build
+          path: dist/Streamer-Windows-Portable.exe
+          retention-days: 30
+
+  # ── macOS .dmg (x64 + arm64) ─────────────────────────────────────────────
+  build-mac:
+    name: Build macOS (.dmg)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build macOS DMG
+        run: npm run build:mac
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Disable code signing for unsigned community builds
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Upload macOS x64 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-build-x64
+          path: dist/Streamer-Mac-x64.dmg
+          retention-days: 30
+
+      - name: Upload macOS arm64 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-build-arm64
+          path: dist/Streamer-Mac-arm64.dmg
+          retention-days: 30
+
+  # ── Create / update GitHub Release ───────────────────────────────────────
+  release:
+    name: Publish GitHub Release
+    needs: [build-windows, build-mac]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download Windows build
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-build
+          path: release-files
+
+      - name: Download macOS x64 build
+        uses: actions/download-artifact@v4
+        with:
+          name: mac-build-x64
+          path: release-files
+
+      - name: Download macOS arm64 build
+        uses: actions/download-artifact@v4
+        with:
+          name: mac-build-arm64
+          path: release-files
+
+      - name: Delete existing 'latest' release (if any)
+        run: gh release delete latest --yes || true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create GitHub Release
+        run: |
+          gh release create latest \
+            --title "Streamer — Latest Build" \
+            --prerelease \
+            --notes "## Download
+
+          | Platform | File |
+          |----------|------|
+          | **Windows** | \`Streamer-Windows-Portable.exe\` — double-click to run, no install needed |
+          | **Mac (Apple Silicon M1/M2/M3)** | \`Streamer-Mac-arm64.dmg\` — open DMG, drag to Applications |
+          | **Mac (Intel)** | \`Streamer-Mac-x64.dmg\` — open DMG, drag to Applications |
+
+          > **macOS note:** The app is unsigned. On first launch, right-click the app → **Open** → click **Open** in the dialog to bypass Gatekeeper. This is a one-time step.
+
+          ## What's included
+          - 13 streaming services: Netflix, YouTube, Disney+, Hulu, Max, Prime Video, Peacock, Paramount+, Apple TV+, YouTube TV, Crunchyroll, ESPN+, Tubi
+          - GPU acceleration toggle (persists across restarts — disable to fix stuttering while gaming)
+          - Always-on-top mode for second-monitor setups
+          - Separate login session per service (sessions persist)
+          - Media key support (Play/Pause, Next, Previous)
+          - Open current page in your default browser
+          - Window position/size remembered
+          " \
+            release-files/Streamer-Windows-Portable.exe \
+            release-files/Streamer-Mac-x64.dmg \
+            release-files/Streamer-Mac-arm64.dmg
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

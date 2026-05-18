@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Streamer</title>
+<style>
+/* ── Reset & Base ─────────────────────────────────────────────────────── */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg-deep:    #0a0a14;
+  --bg-panel:   #13131f;
+  --bg-hover:   #1e1e30;
+  --bg-active:  #252540;
+  --border:     rgba(255,255,255,0.07);
+  --text:       #e8e8f0;
+  --text-muted: #7070a0;
+  --accent:     #5a6cf7;
+  --accent-dim: rgba(90,108,247,0.15);
+  --sidebar-w:  80px;
+  --topbar-h:   48px;
+  --radius:     10px;
+}
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: var(--bg-deep);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  font-size: 13px;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Layout ───────────────────────────────────────────────────────────── */
+#app {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+}
+
+/* ── Sidebar ──────────────────────────────────────────────────────────── */
+#sidebar {
+  width: var(--sidebar-w);
+  min-width: var(--sidebar-w);
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 0 16px;
+  gap: 2px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  z-index: 20;
+}
+
+#sidebar::-webkit-scrollbar { width: 3px; }
+#sidebar::-webkit-scrollbar-track { background: transparent; }
+#sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+
+.sidebar-brand {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #5a6cf7, #9b5cf5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(90,108,247,0.3);
+}
+
+.svc-btn {
+  width: 60px;
+  border-radius: var(--radius);
+  border: none;
+  cursor: pointer;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 4px 5px;
+  gap: 4px;
+  transition: background 0.12s, transform 0.1s;
+  position: relative;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.svc-btn:hover { background: var(--bg-hover); color: var(--text); transform: scale(1.04); }
+.svc-btn:active { transform: scale(0.97); }
+
+.svc-btn.active {
+  background: var(--bg-active);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.12);
+}
+
+.svc-btn.active::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 60%;
+  background: var(--accent);
+  border-radius: 0 3px 3px 0;
+}
+
+.svc-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -0.5px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+  transition: box-shadow 0.12s;
+}
+
+.svc-btn.active .svc-icon {
+  box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+}
+
+.svc-label {
+  font-size: 8.5px;
+  font-weight: 500;
+  max-width: 68px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  line-height: 1;
+}
+
+/* ── Right panel ──────────────────────────────────────────────────────── */
+#right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* ── Top bar ──────────────────────────────────────────────────────────── */
+#topbar {
+  height: var(--topbar-h);
+  min-height: var(--topbar-h);
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 10px 0 8px;
+  gap: 4px;
+  z-index: 20;
+  -webkit-app-region: drag;
+}
+
+/* All interactive items inside topbar must disable drag */
+#topbar button,
+#topbar label,
+#topbar .no-drag { -webkit-app-region: no-drag; }
+
+.nav-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  transition: background 0.1s, color 0.1s;
+  flex-shrink: 0;
+}
+.nav-btn:hover:not(:disabled) { background: var(--bg-hover); color: var(--text); }
+.nav-btn:disabled { opacity: 0.3; cursor: default; }
+.nav-btn svg { pointer-events: none; }
+
+.divider { width: 1px; height: 20px; background: var(--border); margin: 0 4px; flex-shrink: 0; }
+
+#svc-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  padding: 0 6px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* GPU off badge */
+#gpu-badge {
+  display: none;
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: #f59e0b;
+  color: #000;
+  letter-spacing: 0.3px;
+  flex-shrink: 0;
+}
+#gpu-badge.on { display: inline-block; }
+
+/* Inline toggle row */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.toggle-label {
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Pill toggle switch */
+.pill {
+  position: relative;
+  width: 30px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.pill input { opacity: 0; width: 0; height: 0; position: absolute; }
+.pill-track {
+  position: absolute;
+  inset: 0;
+  background: #333350;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.pill input:checked ~ .pill-track { background: var(--accent); }
+.pill-thumb {
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 12px; height: 12px;
+  background: #fff;
+  border-radius: 50%;
+  pointer-events: none;
+  transition: transform 0.2s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+}
+.pill input:checked ~ .pill-track ~ .pill-thumb { transform: translateX(14px); }
+
+/* Action button */
+.action-btn {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 11px;
+  font-family: inherit;
+  white-space: nowrap;
+  transition: background 0.1s, color 0.1s, border-color 0.1s;
+  flex-shrink: 0;
+}
+.action-btn:hover { background: var(--bg-hover); color: var(--text); border-color: rgba(255,255,255,0.15); }
+
+/* ── Content area ─────────────────────────────────────────────────────── */
+#content {
+  flex: 1;
+  background: #000;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Placeholder shown before a service loads */
+#placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+#placeholder .ph-icon { font-size: 48px; opacity: 0.3; }
+#placeholder .ph-text { font-size: 14px; opacity: 0.4; }
+
+/* ── Toast ────────────────────────────────────────────────────────────── */
+#toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: rgba(20,20,35,0.97);
+  border: 1px solid rgba(255,255,255,0.1);
+  color: var(--text);
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1);
+  z-index: 999;
+  pointer-events: none;
+  white-space: nowrap;
+}
+#toast.visible { transform: translateX(-50%) translateY(0); }
+
+/* ── Settings panel (slide-in) ────────────────────────────────────────── */
+#settings-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 100;
+  display: none;
+  align-items: flex-start;
+  justify-content: flex-end;
+}
+#settings-overlay.open { display: flex; }
+
+#settings-panel {
+  width: 300px;
+  height: 100%;
+  background: #1a1a2e;
+  border-left: 1px solid var(--border);
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow-y: auto;
+  animation: slideIn 0.2s ease;
+}
+
+@keyframes slideIn {
+  from { transform: translateX(40px); opacity: 0; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+
+.settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.settings-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.close-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: none;
+  background: var(--bg-hover);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.1s, color 0.1s;
+}
+.close-btn:hover { background: var(--bg-active); color: var(--text); }
+
+.settings-section {
+  margin-bottom: 20px;
+}
+
+.settings-section-title {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 10px;
+}
+
+.settings-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--bg-panel);
+  margin-bottom: 6px;
+  gap: 12px;
+}
+
+.settings-row-text { flex: 1; min-width: 0; }
+.settings-row-name { font-size: 13px; font-weight: 500; color: var(--text); }
+.settings-row-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
+
+.settings-row .pill { margin-top: 2px; flex-shrink: 0; }
+
+.settings-note {
+  font-size: 11px;
+  color: var(--text-muted);
+  background: rgba(245,158,11,0.1);
+  border: 1px solid rgba(245,158,11,0.2);
+  border-radius: 7px;
+  padding: 9px 11px;
+  line-height: 1.5;
+  margin-top: 4px;
+}
+
+.settings-note strong { color: #f59e0b; }
+
+.shortcuts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  border-radius: 7px;
+  background: var(--bg-panel);
+}
+
+.shortcut-label { font-size: 12px; color: var(--text-muted); }
+kbd {
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--bg-active);
+  border: 1px solid rgba(255,255,255,0.15);
+  color: var(--text);
+  font-family: inherit;
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- Sidebar -->
+  <nav id="sidebar">
+    <div class="sidebar-brand">▶</div>
+    <!-- Service buttons injected by JS -->
+  </nav>
+
+  <!-- Right panel: topbar + content -->
+  <div id="right">
+
+    <!-- Top bar -->
+    <div id="topbar">
+
+      <!-- Navigation -->
+      <button class="nav-btn" id="btn-back"    title="Back"    disabled>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <button class="nav-btn" id="btn-forward" title="Forward" disabled>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <button class="nav-btn" id="btn-reload"  title="Reload  (Ctrl+R)">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"/><path d="M20.49 15a9 9 0 0 1-14.85 3.36L1 14"/></svg>
+      </button>
+      <button class="nav-btn" id="btn-home" title="Home">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </button>
+
+      <div class="divider"></div>
+
+      <span id="svc-name">Loading…</span>
+      <span id="gpu-badge">GPU OFF</span>
+
+      <div class="divider"></div>
+
+      <!-- GPU Accel toggle (quick access) -->
+      <div class="toggle-row no-drag" title="Toggle GPU acceleration. Disable if video stutters while gaming — restarts app.">
+        <span class="toggle-label">GPU</span>
+        <label class="pill">
+          <input type="checkbox" id="gpu-check">
+          <span class="pill-track"></span>
+          <span class="pill-thumb"></span>
+        </label>
+      </div>
+
+      <!-- Always on top toggle -->
+      <div class="toggle-row no-drag" title="Keep this window on top of other apps (useful on a second monitor)">
+        <span class="toggle-label">On Top</span>
+        <label class="pill">
+          <input type="checkbox" id="aot-check">
+          <span class="pill-track"></span>
+          <span class="pill-thumb"></span>
+        </label>
+      </div>
+
+      <div class="divider"></div>
+
+      <button class="action-btn no-drag" id="btn-browser" title="Open current page in your default browser (useful for logging in with saved credentials)">
+        &#8853; Browser
+      </button>
+
+      <button class="nav-btn no-drag" id="btn-settings" title="Settings">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+
+    </div><!-- /topbar -->
+
+    <!-- Content (BrowserView overlays here) -->
+    <div id="content">
+      <div id="placeholder">
+        <div class="ph-icon">▶</div>
+        <div class="ph-text">Loading…</div>
+      </div>
+    </div>
+
+  </div><!-- /right -->
+
+</div><!-- /app -->
+
+<!-- Settings overlay -->
+<div id="settings-overlay">
+  <div id="settings-panel">
+
+    <div class="settings-header">
+      <span class="settings-title">⚙ Settings</span>
+      <button class="close-btn" id="btn-close-settings">✕</button>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-section-title">Performance</div>
+
+      <div class="settings-row">
+        <div class="settings-row-text">
+          <div class="settings-row-name">GPU Acceleration</div>
+          <div class="settings-row-desc">Disable if video drops to ~1 fps while gaming. App restarts to apply.</div>
+        </div>
+        <label class="pill">
+          <input type="checkbox" id="gpu-check-s">
+          <span class="pill-track"></span>
+          <span class="pill-thumb"></span>
+        </label>
+      </div>
+
+      <div class="settings-note" id="gpu-note" style="display:none">
+        <strong>GPU acceleration is OFF.</strong> Video plays smoothly alongside games. Re-enable only if you notice poor video quality with no active game.
+      </div>
+
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-section-title">Window</div>
+
+      <div class="settings-row">
+        <div class="settings-row-text">
+          <div class="settings-row-name">Always on Top</div>
+          <div class="settings-row-desc">Keep Streamer above all other windows. Ideal for a second monitor.</div>
+        </div>
+        <label class="pill">
+          <input type="checkbox" id="aot-check-s">
+          <span class="pill-track"></span>
+          <span class="pill-thumb"></span>
+        </label>
+      </div>
+
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-section-title">Authentication</div>
+      <div class="settings-note">
+        Each service keeps its own separate login session. Log in directly in the app — your session persists across restarts.<br><br>
+        Use <strong>⊕ Browser</strong> in the toolbar to open the current page in Chrome if you need to auth with saved passwords or extensions.
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-section-title">Keyboard Shortcuts</div>
+      <div class="shortcuts-list">
+        <div class="shortcut-row"><span class="shortcut-label">Back</span>               <kbd>Alt ←</kbd></div>
+        <div class="shortcut-row"><span class="shortcut-label">Forward</span>            <kbd>Alt →</kbd></div>
+        <div class="shortcut-row"><span class="shortcut-label">Reload</span>             <kbd>Ctrl R</kbd></div>
+        <div class="shortcut-row"><span class="shortcut-label">Home</span>               <kbd>Ctrl H</kbd></div>
+        <div class="shortcut-row"><span class="shortcut-label">Open in Browser</span>    <kbd>Ctrl B</kbd></div>
+        <div class="shortcut-row"><span class="shortcut-label">Play / Pause</span>       <kbd>Media Key</kbd></div>
+      </div>
+    </div>
+
+  </div><!-- /settings-panel -->
+</div><!-- /settings-overlay -->
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+'use strict';
+
+// ─── State ─────────────────────────────────────────────────────────────────
+
+let services     = [];
+let activeId     = null;
+let gpuEnabled   = true;
+let aotEnabled   = false;
+
+// ─── DOM refs ──────────────────────────────────────────────────────────────
+
+const sidebar     = document.getElementById('sidebar');
+const svcName     = document.getElementById('svc-name');
+const gpuBadge    = document.getElementById('gpu-badge');
+const btnBack     = document.getElementById('btn-back');
+const btnForward  = document.getElementById('btn-forward');
+const btnReload   = document.getElementById('btn-reload');
+const btnHome     = document.getElementById('btn-home');
+const btnBrowser  = document.getElementById('btn-browser');
+const btnSettings = document.getElementById('btn-settings');
+const gpuCheck    = document.getElementById('gpu-check');
+const aotCheck    = document.getElementById('aot-check');
+const gpuCheckS   = document.getElementById('gpu-check-s');
+const aotCheckS   = document.getElementById('aot-check-s');
+const overlay     = document.getElementById('settings-overlay');
+const gpuNote     = document.getElementById('gpu-note');
+const placeholder = document.getElementById('placeholder');
+const toast       = document.getElementById('toast');
+
+// ─── Toast ─────────────────────────────────────────────────────────────────
+
+let toastTimer;
+function showToast(msg, ms = 3500) {
+  toast.textContent = msg;
+  toast.classList.add('visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('visible'), ms);
+}
+
+// ─── Sidebar ───────────────────────────────────────────────────────────────
+
+function buildSidebar() {
+  // Remove any existing service buttons (keep brand logo)
+  sidebar.querySelectorAll('.svc-btn').forEach(el => el.remove());
+
+  services.forEach(svc => {
+    const btn = document.createElement('button');
+    btn.className = 'svc-btn' + (svc.id === activeId ? ' active' : '');
+    btn.dataset.id = svc.id;
+    btn.title = svc.name;
+    btn.innerHTML = `
+      <div class="svc-icon" style="background:${svc.color}">${svc.abbr}</div>
+      <span class="svc-label">${svc.name}</span>
+    `;
+    btn.addEventListener('click', () => window.streamer.switchService(svc.id));
+    sidebar.appendChild(btn);
+  });
+}
+
+function setActive(id) {
+  activeId = id;
+  const svc = services.find(s => s.id === id);
+  svcName.textContent = svc ? svc.name : '';
+  sidebar.querySelectorAll('.svc-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.id === id);
+  });
+  placeholder.style.display = 'none';
+}
+
+// ─── GPU & AOT state ───────────────────────────────────────────────────────
+
+function applyGPUState(enabled) {
+  gpuEnabled = enabled;
+  gpuCheck.checked  = enabled;
+  gpuCheckS.checked = enabled;
+  gpuBadge.classList.toggle('on', !enabled);
+  gpuNote.style.display = enabled ? 'none' : 'block';
+}
+
+function applyAOTState(enabled) {
+  aotEnabled = enabled;
+  aotCheck.checked  = enabled;
+  aotCheckS.checked = enabled;
+}
+
+// ─── Settings panel ────────────────────────────────────────────────────────
+
+function openSettings() { overlay.classList.add('open'); }
+function closeSettings() { overlay.classList.remove('open'); }
+
+// ─── Init from main process ────────────────────────────────────────────────
+
+window.streamer.onInit(({ services: svcs, activeServiceId, gpuAcceleration, alwaysOnTop }) => {
+  services = svcs;
+  applyGPUState(gpuAcceleration);
+  applyAOTState(!!alwaysOnTop);
+  buildSidebar();
+  setActive(activeServiceId);
+});
+
+window.streamer.onServiceChanged(({ serviceId, serviceName }) => {
+  setActive(serviceId);
+});
+
+window.streamer.onNavState(({ canGoBack, canGoForward }) => {
+  btnBack.disabled    = !canGoBack;
+  btnForward.disabled = !canGoForward;
+});
+
+// ─── Button handlers ───────────────────────────────────────────────────────
+
+btnBack.addEventListener('click',    () => window.streamer.navBack());
+btnForward.addEventListener('click', () => window.streamer.navForward());
+btnReload.addEventListener('click',  () => window.streamer.navReload());
+btnHome.addEventListener('click',    () => window.streamer.home());
+btnBrowser.addEventListener('click', () => {
+  window.streamer.openInBrowser();
+  showToast('Opened in your default browser');
+});
+btnSettings.addEventListener('click', openSettings);
+btnSettings.addEventListener('dblclick', e => e.stopPropagation());
+
+// Close settings by clicking outside the panel
+overlay.addEventListener('click', (e) => {
+  if (e.target === overlay) closeSettings();
+});
+document.getElementById('btn-close-settings').addEventListener('click', closeSettings);
+
+// ─── GPU toggle ────────────────────────────────────────────────────────────
+
+function handleGPUToggle(enabled) {
+  if (enabled === gpuEnabled) return;
+  applyGPUState(enabled);
+  const msg = enabled
+    ? 'GPU acceleration enabled — restarting…'
+    : 'GPU acceleration disabled — restarting…';
+  showToast(msg, 2000);
+  setTimeout(() => window.streamer.setGPU(enabled), 1600);
+}
+
+gpuCheck.addEventListener('change',  (e) => handleGPUToggle(e.target.checked));
+gpuCheckS.addEventListener('change', (e) => handleGPUToggle(e.target.checked));
+
+// ─── Always on top toggle ──────────────────────────────────────────────────
+
+function handleAOTToggle(enabled) {
+  if (enabled === aotEnabled) return;
+  applyAOTState(enabled);
+  window.streamer.setAlwaysOnTop(enabled);
+  showToast(enabled ? 'Window pinned on top' : 'Window unpinned');
+}
+
+aotCheck.addEventListener('change',  (e) => handleAOTToggle(e.target.checked));
+aotCheckS.addEventListener('change', (e) => handleAOTToggle(e.target.checked));
+
+// ─── Keyboard shortcuts ────────────────────────────────────────────────────
+
+document.addEventListener('keydown', (e) => {
+  // Don't capture if typing in an input (shouldn't happen but safety)
+  if (e.target.tagName === 'INPUT') return;
+
+  if (e.ctrlKey || e.metaKey) {
+    if (e.key === 'r' || e.key === 'R') { e.preventDefault(); window.streamer.navReload(); }
+    if (e.key === 'h' || e.key === 'H') { e.preventDefault(); window.streamer.home(); }
+    if (e.key === 'b' || e.key === 'B') { e.preventDefault(); window.streamer.openInBrowser(); showToast('Opened in your default browser'); }
+  }
+
+  if (e.altKey) {
+    if (e.key === 'ArrowLeft')  { e.preventDefault(); window.streamer.navBack(); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); window.streamer.navForward(); }
+  }
+});
+
+</script>
+</body>
+</html>

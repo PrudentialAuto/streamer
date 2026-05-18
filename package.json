@@ -1,0 +1,50 @@
+{
+  "name": "streamer",
+  "version": "1.0.0",
+  "description": "Desktop streaming app with hardware acceleration control",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win",
+    "build:mac": "electron-builder --mac",
+    "build:linux": "electron-builder --linux"
+  },
+  "devDependencies": {
+    "electron": "^28.3.3",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.streamer.app",
+    "productName": "Streamer",
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer.html",
+      "assets/**/*"
+    ],
+    "mac": {
+      "category": "public.app-category.entertainment",
+      "identity": null,
+      "gatekeeperAssess": false,
+      "hardenedRuntime": false,
+      "target": [
+        { "target": "dmg", "arch": ["x64", "arm64"] }
+      ]
+    },
+    "win": {
+      "target": [
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "linux": {
+      "target": ["AppImage"],
+      "category": "AudioVideo"
+    },
+    "portable": {
+      "artifactName": "Streamer-Windows-Portable.exe"
+    },
+    "dmg": {
+      "artifactName": "Streamer-Mac-${arch}.dmg"
+    }
+  }
+}
