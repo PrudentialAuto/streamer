@@ -2,10 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Streamer</title>
 <style>
-/* ── Reset & Base ─────────────────────────────────────────────────────── */
+/* ── Reset & base ─────────────────────────────────────────────────────── */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
 :root {
@@ -17,10 +16,10 @@
   --text:       #e8e8f0;
   --text-muted: #7070a0;
   --accent:     #5a6cf7;
-  --accent-dim: rgba(90,108,247,0.15);
   --sidebar-w:  80px;
   --topbar-h:   48px;
   --radius:     10px;
+  --trans:      250ms ease;
 }
 
 html, body {
@@ -35,11 +34,7 @@ html, body {
 }
 
 /* ── Layout ───────────────────────────────────────────────────────────── */
-#app {
-  display: flex;
-  width: 100vw;
-  height: 100vh;
-}
+#app { display: flex; width: 100vw; height: 100vh; }
 
 /* ── Sidebar ──────────────────────────────────────────────────────────── */
 #sidebar {
@@ -50,11 +45,19 @@ html, body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 10px 0 16px;
+  padding: 10px 0 14px;
   gap: 2px;
   overflow-y: auto;
   overflow-x: hidden;
   z-index: 20;
+  transition: width var(--trans), min-width var(--trans), opacity var(--trans);
+}
+
+#sidebar.collapsed {
+  width: 0 !important;
+  min-width: 0 !important;
+  opacity: 0;
+  pointer-events: none;
 }
 
 #sidebar::-webkit-scrollbar { width: 3px; }
@@ -62,15 +65,12 @@ html, body {
 #sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
 
 .sidebar-brand {
-  width: 44px;
-  height: 44px;
+  width: 44px; height: 44px;
   border-radius: 12px;
   background: linear-gradient(135deg, #5a6cf7, #9b5cf5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: flex; align-items: center; justify-content: center;
   font-size: 20px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
   flex-shrink: 0;
   box-shadow: 0 4px 12px rgba(90,108,247,0.3);
 }
@@ -105,84 +105,67 @@ html, body {
 .svc-btn.active::before {
   content: '';
   position: absolute;
-  left: -1px;
-  top: 50%;
+  left: -1px; top: 50%;
   transform: translateY(-50%);
-  width: 3px;
-  height: 60%;
+  width: 3px; height: 60%;
   background: var(--accent);
   border-radius: 0 3px 3px 0;
 }
 
 .svc-icon {
-  width: 34px;
-  height: 34px;
+  width: 36px; height: 36px;
   border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800;
   color: #fff;
   letter-spacing: -0.5px;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
   transition: box-shadow 0.12s;
+  flex-shrink: 0;
 }
 
-.svc-btn.active .svc-icon {
-  box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+.svc-icon img {
+  width: 100%; height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+  display: block;
 }
+
+.svc-btn.active .svc-icon { box-shadow: 0 2px 10px rgba(0,0,0,0.55); }
 
 .svc-label {
-  font-size: 8.5px;
-  font-weight: 500;
+  font-size: 8px; font-weight: 500;
   max-width: 68px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: center;
-  line-height: 1;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  text-align: center; line-height: 1;
 }
 
 /* ── Right panel ──────────────────────────────────────────────────────── */
-#right {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow: hidden;
-}
+#right { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
 
-/* ── Top bar ──────────────────────────────────────────────────────────── */
+/* ── Topbar ───────────────────────────────────────────────────────────── */
 #topbar {
   height: var(--topbar-h);
   min-height: var(--topbar-h);
   background: var(--bg-panel);
   border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  padding: 0 10px 0 8px;
+  display: flex; align-items: center;
+  padding: 0 8px;
   gap: 4px;
   z-index: 20;
   -webkit-app-region: drag;
 }
 
-/* All interactive items inside topbar must disable drag */
-#topbar button,
-#topbar label,
-#topbar .no-drag { -webkit-app-region: no-drag; }
+#topbar button, #topbar label, #topbar .no-drag { -webkit-app-region: no-drag; }
 
 .nav-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  border: none;
-  background: transparent;
-  color: var(--text-muted);
+  width: 28px; height: 28px;
+  border-radius: 7px; border: none;
+  background: transparent; color: var(--text-muted);
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: flex; align-items: center; justify-content: center;
   font-size: 13px;
   transition: background 0.1s, color 0.1s;
   flex-shrink: 0;
@@ -191,268 +174,239 @@ html, body {
 .nav-btn:disabled { opacity: 0.3; cursor: default; }
 .nav-btn svg { pointer-events: none; }
 
-.divider { width: 1px; height: 20px; background: var(--border); margin: 0 4px; flex-shrink: 0; }
+.divider { width: 1px; height: 18px; background: var(--border); margin: 0 2px; flex-shrink: 0; }
 
 #svc-name {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text);
-  padding: 0 6px;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 13px; font-weight: 600; color: var(--text);
+  padding: 0 4px; flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
-/* GPU off badge */
 #gpu-badge {
-  display: none;
-  font-size: 9.5px;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 5px;
-  background: #f59e0b;
-  color: #000;
-  letter-spacing: 0.3px;
-  flex-shrink: 0;
+  display: none; font-size: 9px; font-weight: 700;
+  padding: 2px 6px; border-radius: 5px;
+  background: #f59e0b; color: #000; letter-spacing: 0.3px; flex-shrink: 0;
 }
 #gpu-badge.on { display: inline-block; }
 
-/* Inline toggle row */
 .toggle-row {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
+  display: flex; align-items: center; gap: 5px; flex-shrink: 0;
 }
 
-.toggle-label {
-  font-size: 10px;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
+.toggle-label { font-size: 10px; color: var(--text-muted); white-space: nowrap; }
 
-/* Pill toggle switch */
-.pill {
-  position: relative;
-  width: 30px;
-  height: 16px;
-  flex-shrink: 0;
-}
+.pill { position: relative; width: 30px; height: 16px; flex-shrink: 0; }
 .pill input { opacity: 0; width: 0; height: 0; position: absolute; }
 .pill-track {
-  position: absolute;
-  inset: 0;
-  background: #333350;
-  border-radius: 16px;
-  cursor: pointer;
-  transition: background 0.2s;
+  position: absolute; inset: 0;
+  background: #333350; border-radius: 16px;
+  cursor: pointer; transition: background 0.2s;
 }
 .pill input:checked ~ .pill-track { background: var(--accent); }
 .pill-thumb {
-  position: absolute;
-  top: 2px; left: 2px;
+  position: absolute; top: 2px; left: 2px;
   width: 12px; height: 12px;
-  background: #fff;
-  border-radius: 50%;
+  background: #fff; border-radius: 50%;
   pointer-events: none;
   transition: transform 0.2s;
   box-shadow: 0 1px 3px rgba(0,0,0,0.4);
 }
 .pill input:checked ~ .pill-track ~ .pill-thumb { transform: translateX(14px); }
 
-/* Action button */
 .action-btn {
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 7px;
-  border: 1px solid var(--border);
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-  font-size: 11px;
-  font-family: inherit;
-  white-space: nowrap;
+  height: 26px; padding: 0 10px;
+  border-radius: 7px; border: 1px solid var(--border);
+  background: transparent; color: var(--text-muted);
+  cursor: pointer; font-size: 11px; font-family: inherit;
+  white-space: nowrap; flex-shrink: 0;
   transition: background 0.1s, color 0.1s, border-color 0.1s;
-  flex-shrink: 0;
 }
 .action-btn:hover { background: var(--bg-hover); color: var(--text); border-color: rgba(255,255,255,0.15); }
 
-/* ── Content area ─────────────────────────────────────────────────────── */
-#content {
-  flex: 1;
-  background: #000;
-  position: relative;
-  overflow: hidden;
-}
-
-/* Placeholder shown before a service loads */
-#placeholder {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  color: var(--text-muted);
-  pointer-events: none;
-}
-#placeholder .ph-icon { font-size: 48px; opacity: 0.3; }
-#placeholder .ph-text { font-size: 14px; opacity: 0.4; }
+/* ── Content ──────────────────────────────────────────────────────────── */
+#content { flex: 1; background: #000; position: relative; overflow: hidden; }
 
 /* ── Toast ────────────────────────────────────────────────────────────── */
 #toast {
-  position: fixed;
-  bottom: 24px;
-  left: 50%;
+  position: fixed; bottom: 24px; left: 50%;
   transform: translateX(-50%) translateY(80px);
-  background: rgba(20,20,35,0.97);
-  border: 1px solid rgba(255,255,255,0.1);
-  color: var(--text);
-  padding: 10px 18px;
-  border-radius: 10px;
-  font-size: 12.5px;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  background: rgba(20,20,35,0.97); border: 1px solid rgba(255,255,255,0.1);
+  color: var(--text); padding: 10px 18px; border-radius: 10px;
+  font-size: 12.5px; box-shadow: 0 8px 32px rgba(0,0,0,0.5);
   transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1);
-  z-index: 999;
-  pointer-events: none;
-  white-space: nowrap;
+  z-index: 9999; pointer-events: none; white-space: nowrap;
 }
 #toast.visible { transform: translateX(-50%) translateY(0); }
 
-/* ── Settings panel (slide-in) ────────────────────────────────────────── */
+/* ── Settings overlay ─────────────────────────────────────────────────── */
 #settings-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.5);
-  z-index: 100;
-  display: none;
-  align-items: flex-start;
-  justify-content: flex-end;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.6);
+  z-index: 1000;
+  display: none; align-items: flex-start; justify-content: flex-end;
 }
 #settings-overlay.open { display: flex; }
 
 #settings-panel {
-  width: 300px;
-  height: 100%;
-  background: #1a1a2e;
+  width: 320px; height: 100%;
+  background: #16162a;
   border-left: 1px solid var(--border);
-  padding: 20px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
+  padding: 18px 16px 24px;
+  display: flex; flex-direction: column; gap: 0;
   overflow-y: auto;
   animation: slideIn 0.2s ease;
 }
 
 @keyframes slideIn {
-  from { transform: translateX(40px); opacity: 0; }
+  from { transform: translateX(30px); opacity: 0; }
   to   { transform: translateX(0);    opacity: 1; }
 }
 
-.settings-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+#settings-panel::-webkit-scrollbar { width: 4px; }
+#settings-panel::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+
+.s-header {
+  display: flex; align-items: center; justify-content: space-between;
   margin-bottom: 20px;
 }
 
-.settings-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--text);
-}
+.s-title { font-size: 15px; font-weight: 700; color: var(--text); }
 
 .close-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  border: none;
-  background: var(--bg-hover);
-  color: var(--text-muted);
-  cursor: pointer;
-  font-size: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: 28px; height: 28px; border-radius: 7px; border: none;
+  background: var(--bg-hover); color: var(--text-muted);
+  cursor: pointer; font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
   transition: background 0.1s, color 0.1s;
 }
 .close-btn:hover { background: var(--bg-active); color: var(--text); }
 
-.settings-section {
-  margin-bottom: 20px;
-}
+.s-section { margin-bottom: 22px; }
 
-.settings-section-title {
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
+.s-section-title {
+  font-size: 10px; font-weight: 700; color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.8px;
   margin-bottom: 10px;
 }
 
-.settings-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--bg-panel);
-  margin-bottom: 6px;
-  gap: 12px;
+.s-row {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  padding: 10px 12px; border-radius: 8px;
+  background: var(--bg-panel); margin-bottom: 6px; gap: 12px;
 }
 
-.settings-row-text { flex: 1; min-width: 0; }
-.settings-row-name { font-size: 13px; font-weight: 500; color: var(--text); }
-.settings-row-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
+.s-row-text { flex: 1; min-width: 0; }
+.s-row-name { font-size: 12.5px; font-weight: 500; color: var(--text); }
+.s-row-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
 
-.settings-row .pill { margin-top: 2px; flex-shrink: 0; }
+.s-note {
+  font-size: 11px; color: var(--text-muted);
+  background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.2);
+  border-radius: 7px; padding: 9px 11px; line-height: 1.5; margin-top: 4px;
+}
+.s-note strong { color: #f59e0b; }
 
-.settings-note {
-  font-size: 11px;
-  color: var(--text-muted);
-  background: rgba(245,158,11,0.1);
-  border: 1px solid rgba(245,158,11,0.2);
-  border-radius: 7px;
-  padding: 9px 11px;
-  line-height: 1.5;
-  margin-top: 4px;
+/* Service toggle rows in settings */
+.svc-toggle-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 10px; border-radius: 8px;
+  background: var(--bg-panel); margin-bottom: 4px;
 }
 
-.settings-note strong { color: #f59e0b; }
-
-.shortcuts-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.svc-toggle-icon {
+  width: 26px; height: 26px; border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9px; font-weight: 800; color: #fff; flex-shrink: 0;
+  overflow: hidden;
 }
 
+.svc-toggle-icon img {
+  width: 100%; height: 100%; object-fit: contain; border-radius: 4px;
+}
+
+.svc-toggle-name { flex: 1; font-size: 12px; font-weight: 500; color: var(--text); }
+
+.remove-btn {
+  width: 22px; height: 22px; border-radius: 5px; border: none;
+  background: transparent; color: var(--text-muted);
+  cursor: pointer; font-size: 13px;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.1s, color 0.1s;
+}
+.remove-btn:hover { background: rgba(239,68,68,0.15); color: #ef4444; }
+
+/* Add custom service form */
+#add-svc-btn {
+  width: 100%; padding: 8px; border-radius: 8px;
+  border: 1px dashed rgba(255,255,255,0.15);
+  background: transparent; color: var(--text-muted);
+  cursor: pointer; font-size: 12px; font-family: inherit;
+  transition: background 0.1s, color 0.1s;
+  margin-top: 8px;
+}
+#add-svc-btn:hover { background: var(--bg-hover); color: var(--text); }
+
+#add-svc-form {
+  display: none;
+  background: var(--bg-panel); border-radius: 10px;
+  padding: 12px; margin-top: 8px;
+  border: 1px solid var(--border);
+  flex-direction: column; gap: 8px;
+}
+#add-svc-form.open { display: flex; }
+
+.form-field { display: flex; flex-direction: column; gap: 4px; }
+.form-label { font-size: 10px; color: var(--text-muted); font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; }
+.form-input {
+  width: 100%; padding: 7px 10px;
+  border-radius: 7px; border: 1px solid var(--border);
+  background: var(--bg-deep); color: var(--text);
+  font-size: 12px; font-family: inherit;
+  outline: none; transition: border-color 0.15s;
+}
+.form-input:focus { border-color: var(--accent); }
+
+.color-options { display: flex; gap: 6px; flex-wrap: wrap; }
+.color-dot {
+  width: 22px; height: 22px; border-radius: 50%;
+  cursor: pointer; border: 2px solid transparent;
+  transition: transform 0.1s, border-color 0.1s;
+  flex-shrink: 0;
+}
+.color-dot:hover { transform: scale(1.15); }
+.color-dot.selected { border-color: #fff; transform: scale(1.15); }
+
+.form-btns { display: flex; gap: 8px; margin-top: 4px; }
+.form-add-btn {
+  flex: 1; padding: 7px; border-radius: 7px; border: none;
+  background: var(--accent); color: #fff;
+  cursor: pointer; font-size: 12px; font-family: inherit; font-weight: 600;
+  transition: opacity 0.1s;
+}
+.form-add-btn:hover { opacity: 0.85; }
+.form-cancel-btn {
+  padding: 7px 14px; border-radius: 7px;
+  border: 1px solid var(--border); background: transparent; color: var(--text-muted);
+  cursor: pointer; font-size: 12px; font-family: inherit;
+  transition: background 0.1s;
+}
+.form-cancel-btn:hover { background: var(--bg-hover); color: var(--text); }
+
+/* Shortcuts */
+.shortcut-list { display: flex; flex-direction: column; gap: 5px; }
 .shortcut-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 12px;
-  border-radius: 7px;
-  background: var(--bg-panel);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 5px 10px; border-radius: 7px; background: var(--bg-panel);
 }
-
-.shortcut-label { font-size: 12px; color: var(--text-muted); }
+.shortcut-label { font-size: 11px; color: var(--text-muted); }
 kbd {
-  font-size: 10px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: var(--bg-active);
-  border: 1px solid rgba(255,255,255,0.15);
-  color: var(--text);
-  font-family: inherit;
+  font-size: 10px; padding: 2px 6px; border-radius: 4px;
+  background: var(--bg-active); border: 1px solid rgba(255,255,255,0.15);
+  color: var(--text); font-family: inherit;
 }
 </style>
 </head>
 <body>
-
 <div id="app">
 
   <!-- Sidebar -->
@@ -461,23 +415,29 @@ kbd {
     <!-- Service buttons injected by JS -->
   </nav>
 
-  <!-- Right panel: topbar + content -->
+  <!-- Right: topbar + content -->
   <div id="right">
 
-    <!-- Top bar -->
     <div id="topbar">
 
-      <!-- Navigation -->
+      <!-- Sidebar toggle -->
+      <button class="nav-btn no-drag" id="btn-sidebar" title="Toggle sidebar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6"  x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+
+      <div class="divider"></div>
+
+      <!-- Nav -->
       <button class="nav-btn" id="btn-back"    title="Back"    disabled>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
       <button class="nav-btn" id="btn-forward" title="Forward" disabled>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg>
       </button>
-      <button class="nav-btn" id="btn-reload"  title="Reload  (Ctrl+R)">
+      <button class="nav-btn" id="btn-reload"  title="Reload (Ctrl+R)">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"/><path d="M20.49 15a9 9 0 0 1-14.85 3.36L1 14"/></svg>
       </button>
-      <button class="nav-btn" id="btn-home" title="Home">
+      <button class="nav-btn" id="btn-home" title="Home (Ctrl+H)">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
       </button>
 
@@ -488,8 +448,7 @@ kbd {
 
       <div class="divider"></div>
 
-      <!-- GPU Accel toggle (quick access) -->
-      <div class="toggle-row no-drag" title="Toggle GPU acceleration. Disable if video stutters while gaming — restarts app.">
+      <div class="toggle-row no-drag" title="GPU Acceleration — disable if video stutters while gaming. Restarts app.">
         <span class="toggle-label">GPU</span>
         <label class="pill">
           <input type="checkbox" id="gpu-check">
@@ -498,8 +457,7 @@ kbd {
         </label>
       </div>
 
-      <!-- Always on top toggle -->
-      <div class="toggle-row no-drag" title="Keep this window on top of other apps (useful on a second monitor)">
+      <div class="toggle-row no-drag" title="Always on Top — keeps this window above games/other apps">
         <span class="toggle-label">On Top</span>
         <label class="pill">
           <input type="checkbox" id="aot-check">
@@ -510,7 +468,7 @@ kbd {
 
       <div class="divider"></div>
 
-      <button class="action-btn no-drag" id="btn-browser" title="Open current page in your default browser (useful for logging in with saved credentials)">
+      <button class="action-btn no-drag" id="btn-browser" title="Open in default browser (Ctrl+B)">
         &#8853; Browser
       </button>
 
@@ -520,34 +478,28 @@ kbd {
 
     </div><!-- /topbar -->
 
-    <!-- Content (BrowserView overlays here) -->
-    <div id="content">
-      <div id="placeholder">
-        <div class="ph-icon">▶</div>
-        <div class="ph-text">Loading…</div>
-      </div>
-    </div>
+    <div id="content"></div>
 
   </div><!-- /right -->
-
 </div><!-- /app -->
 
-<!-- Settings overlay -->
+<!-- Settings overlay — rendered above everything (BrowserView hidden while open) -->
 <div id="settings-overlay">
   <div id="settings-panel">
 
-    <div class="settings-header">
-      <span class="settings-title">⚙ Settings</span>
+    <div class="s-header">
+      <span class="s-title">⚙ Settings</span>
       <button class="close-btn" id="btn-close-settings">✕</button>
     </div>
 
-    <div class="settings-section">
-      <div class="settings-section-title">Performance</div>
+    <!-- Performance -->
+    <div class="s-section">
+      <div class="s-section-title">Performance</div>
 
-      <div class="settings-row">
-        <div class="settings-row-text">
-          <div class="settings-row-name">GPU Acceleration</div>
-          <div class="settings-row-desc">Disable if video drops to ~1 fps while gaming. App restarts to apply.</div>
+      <div class="s-row">
+        <div class="s-row-text">
+          <div class="s-row-name">GPU Acceleration</div>
+          <div class="s-row-desc">Disable if video drops to ~1 fps while gaming. App restarts to apply.</div>
         </div>
         <label class="pill">
           <input type="checkbox" id="gpu-check-s">
@@ -556,19 +508,19 @@ kbd {
         </label>
       </div>
 
-      <div class="settings-note" id="gpu-note" style="display:none">
-        <strong>GPU acceleration is OFF.</strong> Video plays smoothly alongside games. Re-enable only if you notice poor video quality with no active game.
+      <div class="s-note" id="gpu-note" style="display:none">
+        <strong>GPU acceleration is OFF.</strong> Video plays alongside games without stuttering. Anti-backgrounding flags also keep video running when a game is in the foreground.
       </div>
-
     </div>
 
-    <div class="settings-section">
-      <div class="settings-section-title">Window</div>
+    <!-- Window -->
+    <div class="s-section">
+      <div class="s-section-title">Window</div>
 
-      <div class="settings-row">
-        <div class="settings-row-text">
-          <div class="settings-row-name">Always on Top</div>
-          <div class="settings-row-desc">Keep Streamer above all other windows. Ideal for a second monitor.</div>
+      <div class="s-row">
+        <div class="s-row-text">
+          <div class="s-row-name">Always on Top</div>
+          <div class="s-row-desc">Keep Streamer above all other windows — useful on a second monitor.</div>
         </div>
         <label class="pill">
           <input type="checkbox" id="aot-check-s">
@@ -576,90 +528,168 @@ kbd {
           <span class="pill-thumb"></span>
         </label>
       </div>
-
     </div>
 
-    <div class="settings-section">
-      <div class="settings-section-title">Authentication</div>
-      <div class="settings-note">
-        Each service keeps its own separate login session. Log in directly in the app — your session persists across restarts.<br><br>
-        Use <strong>⊕ Browser</strong> in the toolbar to open the current page in Chrome if you need to auth with saved passwords or extensions.
+    <!-- Services -->
+    <div class="s-section">
+      <div class="s-section-title">Services</div>
+      <div id="svc-settings-list">
+        <!-- Injected by JS -->
+      </div>
+
+      <button id="add-svc-btn">+ Add Custom Service</button>
+
+      <div id="add-svc-form">
+        <div class="form-field">
+          <label class="form-label">Name</label>
+          <input class="form-input" id="form-name" type="text" placeholder="e.g. Paramount+">
+        </div>
+        <div class="form-field">
+          <label class="form-label">URL</label>
+          <input class="form-input" id="form-url" type="url" placeholder="https://www.example.com">
+        </div>
+        <div class="form-field">
+          <label class="form-label">Color</label>
+          <div class="color-options" id="color-options">
+            <!-- Injected by JS -->
+          </div>
+        </div>
+        <div class="form-btns">
+          <button class="form-cancel-btn" id="form-cancel">Cancel</button>
+          <button class="form-add-btn"    id="form-save">Add Service</button>
+        </div>
       </div>
     </div>
 
-    <div class="settings-section">
-      <div class="settings-section-title">Keyboard Shortcuts</div>
-      <div class="shortcuts-list">
-        <div class="shortcut-row"><span class="shortcut-label">Back</span>               <kbd>Alt ←</kbd></div>
-        <div class="shortcut-row"><span class="shortcut-label">Forward</span>            <kbd>Alt →</kbd></div>
-        <div class="shortcut-row"><span class="shortcut-label">Reload</span>             <kbd>Ctrl R</kbd></div>
-        <div class="shortcut-row"><span class="shortcut-label">Home</span>               <kbd>Ctrl H</kbd></div>
-        <div class="shortcut-row"><span class="shortcut-label">Open in Browser</span>    <kbd>Ctrl B</kbd></div>
-        <div class="shortcut-row"><span class="shortcut-label">Play / Pause</span>       <kbd>Media Key</kbd></div>
+    <!-- Auth note -->
+    <div class="s-section">
+      <div class="s-section-title">Sign In</div>
+      <div class="s-note">
+        Log in directly in the app — each service keeps its own separate session that persists between restarts.<br><br>
+        <strong>⊕ Browser</strong> in the toolbar opens the current page in Chrome if you need browser-based auth tools. Note: Chrome and Streamer have separate login sessions, so signing in via Chrome won't carry over.
+      </div>
+    </div>
+
+    <!-- Shortcuts -->
+    <div class="s-section">
+      <div class="s-section-title">Keyboard Shortcuts</div>
+      <div class="shortcut-list">
+        <div class="shortcut-row"><span class="shortcut-label">Back</span>             <kbd>Alt ←</kbd></div>
+        <div class="shortcut-row"><span class="shortcut-label">Forward</span>          <kbd>Alt →</kbd></div>
+        <div class="shortcut-row"><span class="shortcut-label">Reload</span>           <kbd>Ctrl R</kbd></div>
+        <div class="shortcut-row"><span class="shortcut-label">Home</span>             <kbd>Ctrl H</kbd></div>
+        <div class="shortcut-row"><span class="shortcut-label">Open in Browser</span>  <kbd>Ctrl B</kbd></div>
+        <div class="shortcut-row"><span class="shortcut-label">Play / Pause</span>     <kbd>Media Key</kbd></div>
+        <div class="shortcut-row"><span class="shortcut-label">Toggle Sidebar</span>   <kbd>Ctrl \</kbd></div>
       </div>
     </div>
 
   </div><!-- /settings-panel -->
 </div><!-- /settings-overlay -->
 
-<!-- Toast -->
 <div id="toast"></div>
 
 <script>
 'use strict';
 
-// ─── State ─────────────────────────────────────────────────────────────────
+// ─── State ──────────────────────────────────────────────────────────────────
 
-let services     = [];
+let allServices  = [];
+let visibleSvcs  = [];
+let hiddenIds    = new Set();
 let activeId     = null;
 let gpuEnabled   = true;
 let aotEnabled   = false;
+let sidebarHidden = false;
+let selectedColor = '#5a6cf7';
 
-// ─── DOM refs ──────────────────────────────────────────────────────────────
+// ─── DOM ────────────────────────────────────────────────────────────────────
 
-const sidebar     = document.getElementById('sidebar');
-const svcName     = document.getElementById('svc-name');
-const gpuBadge    = document.getElementById('gpu-badge');
-const btnBack     = document.getElementById('btn-back');
-const btnForward  = document.getElementById('btn-forward');
-const btnReload   = document.getElementById('btn-reload');
-const btnHome     = document.getElementById('btn-home');
-const btnBrowser  = document.getElementById('btn-browser');
-const btnSettings = document.getElementById('btn-settings');
-const gpuCheck    = document.getElementById('gpu-check');
-const aotCheck    = document.getElementById('aot-check');
-const gpuCheckS   = document.getElementById('gpu-check-s');
-const aotCheckS   = document.getElementById('aot-check-s');
-const overlay     = document.getElementById('settings-overlay');
-const gpuNote     = document.getElementById('gpu-note');
-const placeholder = document.getElementById('placeholder');
-const toast       = document.getElementById('toast');
+const sidebar       = document.getElementById('sidebar');
+const svcName       = document.getElementById('svc-name');
+const gpuBadge      = document.getElementById('gpu-badge');
+const btnSidebar    = document.getElementById('btn-sidebar');
+const btnBack       = document.getElementById('btn-back');
+const btnForward    = document.getElementById('btn-forward');
+const btnReload     = document.getElementById('btn-reload');
+const btnHome       = document.getElementById('btn-home');
+const btnBrowser    = document.getElementById('btn-browser');
+const btnSettings   = document.getElementById('btn-settings');
+const gpuCheck      = document.getElementById('gpu-check');
+const aotCheck      = document.getElementById('aot-check');
+const gpuCheckS     = document.getElementById('gpu-check-s');
+const aotCheckS     = document.getElementById('aot-check-s');
+const overlay       = document.getElementById('settings-overlay');
+const gpuNote       = document.getElementById('gpu-note');
+const toast         = document.getElementById('toast');
+const svcList       = document.getElementById('svc-settings-list');
+const addSvcBtn     = document.getElementById('add-svc-btn');
+const addSvcForm    = document.getElementById('add-svc-form');
+const formName      = document.getElementById('form-name');
+const formUrl       = document.getElementById('form-url');
+const formCancel    = document.getElementById('form-cancel');
+const formSave      = document.getElementById('form-save');
+const colorOptions  = document.getElementById('color-options');
 
-// ─── Toast ─────────────────────────────────────────────────────────────────
+// ─── Toast ──────────────────────────────────────────────────────────────────
 
 let toastTimer;
-function showToast(msg, ms = 3500) {
+function showToast(msg, ms = 3000) {
   toast.textContent = msg;
   toast.classList.add('visible');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove('visible'), ms);
 }
 
-// ─── Sidebar ───────────────────────────────────────────────────────────────
+// ─── Favicon ────────────────────────────────────────────────────────────────
+
+function faviconUrl(serviceUrl) {
+  // Google's favicon API — returns high-quality icons up to 64px
+  try {
+    return `https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=${encodeURIComponent(serviceUrl)}&size=64`;
+  } catch { return ''; }
+}
+
+function loadFavicon(iconEl, serviceUrl, color, abbr) {
+  iconEl.style.background = color;
+  iconEl.textContent = abbr;
+
+  const img = new Image();
+  img.onload = () => {
+    iconEl.textContent = '';
+    iconEl.style.background = 'transparent';
+    iconEl.appendChild(img);
+    img.alt = '';
+  };
+  img.onerror = () => {
+    // Keep colored badge as fallback
+    iconEl.style.background = color;
+    iconEl.textContent = abbr;
+  };
+  img.src = faviconUrl(serviceUrl);
+}
+
+// ─── Sidebar ─────────────────────────────────────────────────────────────────
 
 function buildSidebar() {
-  // Remove any existing service buttons (keep brand logo)
   sidebar.querySelectorAll('.svc-btn').forEach(el => el.remove());
 
-  services.forEach(svc => {
+  visibleSvcs.forEach(svc => {
     const btn = document.createElement('button');
     btn.className = 'svc-btn' + (svc.id === activeId ? ' active' : '');
     btn.dataset.id = svc.id;
     btn.title = svc.name;
-    btn.innerHTML = `
-      <div class="svc-icon" style="background:${svc.color}">${svc.abbr}</div>
-      <span class="svc-label">${svc.name}</span>
-    `;
+
+    const iconEl = document.createElement('div');
+    iconEl.className = 'svc-icon';
+    loadFavicon(iconEl, svc.url, svc.color, svc.abbr);
+
+    const label = document.createElement('span');
+    label.className = 'svc-label';
+    label.textContent = svc.name;
+
+    btn.appendChild(iconEl);
+    btn.appendChild(label);
     btn.addEventListener('click', () => window.streamer.switchService(svc.id));
     sidebar.appendChild(btn);
   });
@@ -667,41 +697,147 @@ function buildSidebar() {
 
 function setActive(id) {
   activeId = id;
-  const svc = services.find(s => s.id === id);
+  const svc = [...allServices].find(s => s.id === id);
   svcName.textContent = svc ? svc.name : '';
   sidebar.querySelectorAll('.svc-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.id === id);
   });
-  placeholder.style.display = 'none';
 }
 
-// ─── GPU & AOT state ───────────────────────────────────────────────────────
+// ─── Settings: service list ──────────────────────────────────────────────────
 
-function applyGPUState(enabled) {
+function buildSettingsSvcList() {
+  svcList.innerHTML = '';
+
+  allServices.forEach(svc => {
+    const isCustom  = svc.id.startsWith('custom_');
+    const isVisible = !hiddenIds.has(svc.id);
+
+    const row = document.createElement('div');
+    row.className = 'svc-toggle-row';
+
+    const iconEl = document.createElement('div');
+    iconEl.className = 'svc-toggle-icon';
+    iconEl.style.background = svc.color;
+    iconEl.textContent = svc.abbr;
+    // Load favicon asynchronously
+    const img = new Image();
+    img.onload = () => {
+      iconEl.textContent = '';
+      iconEl.style.background = 'transparent';
+      const i = document.createElement('img');
+      i.src = img.src; i.alt = '';
+      iconEl.appendChild(i);
+    };
+    img.src = faviconUrl(svc.url);
+
+    const name = document.createElement('span');
+    name.className = 'svc-toggle-name';
+    name.textContent = svc.name;
+
+    // Visibility toggle
+    const pill = document.createElement('label');
+    pill.className = 'pill';
+    const inp = document.createElement('input');
+    inp.type = 'checkbox'; inp.checked = isVisible;
+    const track = document.createElement('span'); track.className = 'pill-track';
+    const thumb = document.createElement('span'); thumb.className = 'pill-thumb';
+    pill.appendChild(inp); pill.appendChild(track); pill.appendChild(thumb);
+
+    inp.addEventListener('change', (e) => {
+      window.streamer.toggleService(svc.id, e.target.checked);
+    });
+
+    row.appendChild(iconEl);
+    row.appendChild(name);
+    row.appendChild(pill);
+
+    // Remove button for custom services
+    if (isCustom) {
+      const rmBtn = document.createElement('button');
+      rmBtn.className = 'remove-btn';
+      rmBtn.title = 'Remove service';
+      rmBtn.textContent = '×';
+      rmBtn.addEventListener('click', () => {
+        if (confirm(`Remove "${svc.name}"?`)) {
+          window.streamer.removeCustomService(svc.id);
+        }
+      });
+      row.appendChild(rmBtn);
+    }
+
+    svcList.appendChild(row);
+  });
+}
+
+// ─── GPU / AOT state ─────────────────────────────────────────────────────────
+
+function applyGPU(enabled) {
   gpuEnabled = enabled;
-  gpuCheck.checked  = enabled;
-  gpuCheckS.checked = enabled;
+  gpuCheck.checked = gpuCheckS.checked = enabled;
   gpuBadge.classList.toggle('on', !enabled);
   gpuNote.style.display = enabled ? 'none' : 'block';
 }
 
-function applyAOTState(enabled) {
+function applyAOT(enabled) {
   aotEnabled = enabled;
-  aotCheck.checked  = enabled;
-  aotCheckS.checked = enabled;
+  aotCheck.checked = aotCheckS.checked = enabled;
 }
 
-// ─── Settings panel ────────────────────────────────────────────────────────
+// ─── Settings panel ───────────────────────────────────────────────────────────
 
-function openSettings() { overlay.classList.add('open'); }
-function closeSettings() { overlay.classList.remove('open'); }
+function openSettings() {
+  overlay.classList.add('open');
+  window.streamer.settingsOpened(); // hides BrowserView so panel is visible
+  buildSettingsSvcList();
+}
 
-// ─── Init from main process ────────────────────────────────────────────────
+function closeSettings() {
+  overlay.classList.remove('open');
+  window.streamer.settingsClosed(); // re-attaches BrowserView
+}
 
-window.streamer.onInit(({ services: svcs, activeServiceId, gpuAcceleration, alwaysOnTop }) => {
-  services = svcs;
-  applyGPUState(gpuAcceleration);
-  applyAOTState(!!alwaysOnTop);
+// ─── Color picker ─────────────────────────────────────────────────────────────
+
+const PRESET_COLORS = [
+  '#E50914','#FF0000','#1CE783','#0033A0','#002BE7',
+  '#00A8E1','#2D2D2D','#0064FF','#555555','#F47521',
+  '#FC2B00','#9B5CF5','#5a6cf7','#f59e0b','#10b981',
+];
+
+function buildColorPicker() {
+  colorOptions.innerHTML = '';
+  PRESET_COLORS.forEach(c => {
+    const dot = document.createElement('div');
+    dot.className = 'color-dot' + (c === selectedColor ? ' selected' : '');
+    dot.style.background = c;
+    dot.title = c;
+    dot.addEventListener('click', () => {
+      selectedColor = c;
+      colorOptions.querySelectorAll('.color-dot').forEach(d => d.classList.remove('selected'));
+      dot.classList.add('selected');
+    });
+    colorOptions.appendChild(dot);
+  });
+}
+buildColorPicker();
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+
+window.streamer.onInit(({ all, visible, hiddenIds: hids, activeServiceId, gpuAcceleration, alwaysOnTop, sidebarCollapsed }) => {
+  allServices  = all;
+  visibleSvcs  = visible;
+  hiddenIds    = new Set(hids);
+  activeId     = activeServiceId;
+
+  applyGPU(gpuAcceleration);
+  applyAOT(!!alwaysOnTop);
+
+  if (sidebarCollapsed) {
+    sidebarHidden = true;
+    sidebar.classList.add('collapsed');
+  }
+
   buildSidebar();
   setActive(activeServiceId);
 });
@@ -715,7 +851,22 @@ window.streamer.onNavState(({ canGoBack, canGoForward }) => {
   btnForward.disabled = !canGoForward;
 });
 
-// ─── Button handlers ───────────────────────────────────────────────────────
+window.streamer.onServicesUpdated(({ all, visible, hiddenIds: hids }) => {
+  allServices = all;
+  visibleSvcs = visible;
+  hiddenIds   = new Set(hids);
+  buildSidebar();
+  // Refresh settings list if open
+  if (overlay.classList.contains('open')) buildSettingsSvcList();
+});
+
+// ─── Button handlers ──────────────────────────────────────────────────────────
+
+btnSidebar.addEventListener('click', () => {
+  sidebarHidden = !sidebarHidden;
+  sidebar.classList.toggle('collapsed', sidebarHidden);
+  window.streamer.setSidebarCollapsed(sidebarHidden);
+});
 
 btnBack.addEventListener('click',    () => window.streamer.navBack());
 btnForward.addEventListener('click', () => window.streamer.navForward());
@@ -725,60 +876,89 @@ btnBrowser.addEventListener('click', () => {
   window.streamer.openInBrowser();
   showToast('Opened in your default browser');
 });
-btnSettings.addEventListener('click', openSettings);
-btnSettings.addEventListener('dblclick', e => e.stopPropagation());
 
-// Close settings by clicking outside the panel
-overlay.addEventListener('click', (e) => {
-  if (e.target === overlay) closeSettings();
-});
+btnSettings.addEventListener('click', openSettings);
+
+overlay.addEventListener('click', (e) => { if (e.target === overlay) closeSettings(); });
 document.getElementById('btn-close-settings').addEventListener('click', closeSettings);
 
-// ─── GPU toggle ────────────────────────────────────────────────────────────
-
-function handleGPUToggle(enabled) {
+// GPU toggle (topbar + settings panel stay in sync)
+function handleGPU(enabled) {
   if (enabled === gpuEnabled) return;
-  applyGPUState(enabled);
-  const msg = enabled
-    ? 'GPU acceleration enabled — restarting…'
-    : 'GPU acceleration disabled — restarting…';
-  showToast(msg, 2000);
+  applyGPU(enabled);
+  showToast(enabled ? 'GPU acceleration enabled — restarting…' : 'GPU acceleration disabled — restarting…', 2000);
   setTimeout(() => window.streamer.setGPU(enabled), 1600);
 }
+gpuCheck.addEventListener('change',  e => handleGPU(e.target.checked));
+gpuCheckS.addEventListener('change', e => handleGPU(e.target.checked));
 
-gpuCheck.addEventListener('change',  (e) => handleGPUToggle(e.target.checked));
-gpuCheckS.addEventListener('change', (e) => handleGPUToggle(e.target.checked));
-
-// ─── Always on top toggle ──────────────────────────────────────────────────
-
-function handleAOTToggle(enabled) {
+// AOT toggle
+function handleAOT(enabled) {
   if (enabled === aotEnabled) return;
-  applyAOTState(enabled);
+  applyAOT(enabled);
   window.streamer.setAlwaysOnTop(enabled);
   showToast(enabled ? 'Window pinned on top' : 'Window unpinned');
 }
+aotCheck.addEventListener('change',  e => handleAOT(e.target.checked));
+aotCheckS.addEventListener('change', e => handleAOT(e.target.checked));
 
-aotCheck.addEventListener('change',  (e) => handleAOTToggle(e.target.checked));
-aotCheckS.addEventListener('change', (e) => handleAOTToggle(e.target.checked));
+// Add custom service form
+addSvcBtn.addEventListener('click', () => {
+  addSvcForm.classList.add('open');
+  addSvcBtn.style.display = 'none';
+  formName.focus();
+});
 
-// ─── Keyboard shortcuts ────────────────────────────────────────────────────
+formCancel.addEventListener('click', () => {
+  addSvcForm.classList.remove('open');
+  addSvcBtn.style.display = '';
+  formName.value = formUrl.value = '';
+});
+
+formSave.addEventListener('click', () => {
+  const name  = formName.value.trim();
+  const url   = formUrl.value.trim();
+  if (!name)  { formName.focus();  showToast('Enter a service name'); return; }
+  if (!url)   { formUrl.focus();   showToast('Enter a URL'); return; }
+  // Basic URL validation
+  try { new URL(url); } catch { showToast('Enter a valid URL (https://…)'); formUrl.focus(); return; }
+
+  const abbr = name.slice(0, 3).toUpperCase();
+  window.streamer.addCustomService({ name, url, color: selectedColor, abbr });
+
+  addSvcForm.classList.remove('open');
+  addSvcBtn.style.display = '';
+  formName.value = formUrl.value = '';
+  showToast(`"${name}" added`);
+});
+
+// ─── Keyboard shortcuts ───────────────────────────────────────────────────────
 
 document.addEventListener('keydown', (e) => {
-  // Don't capture if typing in an input (shouldn't happen but safety)
   if (e.target.tagName === 'INPUT') return;
+  const mod = e.ctrlKey || e.metaKey;
 
-  if (e.ctrlKey || e.metaKey) {
+  if (mod) {
     if (e.key === 'r' || e.key === 'R') { e.preventDefault(); window.streamer.navReload(); }
     if (e.key === 'h' || e.key === 'H') { e.preventDefault(); window.streamer.home(); }
     if (e.key === 'b' || e.key === 'B') { e.preventDefault(); window.streamer.openInBrowser(); showToast('Opened in your default browser'); }
+    if (e.key === '\\') {
+      e.preventDefault();
+      sidebarHidden = !sidebarHidden;
+      sidebar.classList.toggle('collapsed', sidebarHidden);
+      window.streamer.setSidebarCollapsed(sidebarHidden);
+    }
   }
 
   if (e.altKey) {
     if (e.key === 'ArrowLeft')  { e.preventDefault(); window.streamer.navBack(); }
     if (e.key === 'ArrowRight') { e.preventDefault(); window.streamer.navForward(); }
   }
-});
 
+  if (e.key === 'Escape' && overlay.classList.contains('open')) {
+    closeSettings();
+  }
+});
 </script>
 </body>
 </html>
