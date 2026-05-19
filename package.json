@@ -19,6 +19,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "service-preload.js",
       "renderer.html",
       "assets/**/*"
     ],
